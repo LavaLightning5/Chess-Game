@@ -1,0 +1,217 @@
+ import java.util.*;      
+
+public class Chess {
+
+    public static void main(String[] args) {   
+        Game game = new Game();
+        game.play();
+    }
+
+    enum Color { WHITE, BLACK; }       
+
+    // file is column
+    // rank is row
+    record Square(int file, int rank) {      
+        public Square {  
+            // making sure that the board doesn't exceed 0-7 and setting argument if it does
+            if (file < 0 || file > 7 || rank < 0 || rank > 7) {
+                throw new IllegalArgumentException("Square out of bounds");
+            }
+        }
+        
+        public static Square fromAlgebraic(String s) { 
+            //Take the first character of the string (s.charAt(0)) and subtract 'a' → gives the file (0–7)
+            //Take the second character (s.charAt(1)) and subtract '1' → gives the rank (0–7)
+            return new Square(s.charAt(0) - 'a', s.charAt(1) - '1');
+        }
+
+
+        public String toString() {
+            //Do file + 'a' → to get the letter again, char converts it from a number to a letter
+            //And rank + 1 → to get the number again
+            return "" + (char) (file + 'a') + (rank + 1);
+        }
+    }
+        static abstract class Piece {
+            // color of the piece
+            final Color color;
+            Piece(Color c) {
+                this.color = c; }
+            // Abstract method to return the character representing the piece (e.g., 'P' for pawn)
+            abstract char glyph();
+            // Abstract method to check if the piece can legally move from one square to another on the board
+            abstract boolean canMove(Board b, Square from, Square to);
+            // Checks if the path between two squares is clear of other pieces (no obstacles)
+            boolean clearLine(Board board, Square from, Square to) {
+                // Calculate direction to move horizontally
+                int dh = Integer.compare(to.file(), from.file());
+                // Calculate direction to move vertically
+                int dv = Integer.compare(to.rank(), from.rank());
+                // Start checking from the next square in the direction of movement
+                int f = from.file() + dh;
+                int r = from.rank() + dv;
+                // Loop through all squares between 'from' and 'to' (excluding 'to')
+                while (f != to.file() || r != to.rank()) {
+                    // If there's any piece on this square, the path is blocked
+                    if (board.at(f, r) != null) return false;
+                 // Move one step further in the direction
+                    f += dh;
+                    r += dv;
+                }
+                return true;
+            }
+            }
+     static final class King extends Piece {
+        King(Color c) { super(c); }
+        //If the king is while it's uppercase and black is lowercase
+        //? is shorthand for an if else clause
+        char glyph() { return color == Color.WHITE ? 'K' : 'k'; }
+        //if king can legallly move from and to on the board
+        boolean canMove(Board b, Square f, Square t) {
+            //calculate difference in horizontal squares
+            int dh = Math.abs(t.file() - f.file());
+            //calculate difference in vertical squares
+            int dv = Math.abs(t.rank() - f.rank());
+            //true if king moves accordingly, only 1 vertical/horizontal at most
+            return (dh <= 1 && dv <= 1);
+        }
+    }
+    static final class Queen extends Piece {
+        Queen (Color c) { super(c); }
+        char glyph() { return color == Color.WHITE ? 'Q' : 'q'; }
+        boolean canMove(Board b, Square f, Square t) {
+            int dh = Math.abs(t.file() - f.file());
+            int dv = Math.abs(t.rank() - f.rank());
+        //1) Same step size horizontaly and vertically
+        //2) No horzontal change
+        //3) No vertical change
+        // one of those needs to be true in order for move to be a legal move
+        if (dh == dv || dh == 0 || dv == 0)
+        return clearLine(b,f,t);
+        return false;
+        
+        }
+    }
+    static final class Rook extends Piece {
+      Rook (Color c) { super(c); }
+      char glyph() { return color == Color.WHITE ? 'R' : 'r'; }
+      boolean canMove(Board b, Square f, Square t) {
+         int dh = Math.abs(t.file() - f.file());
+         int dv = Math.abs(t.rank() - f.rank());
+    //Has to move in a straight line
+     if(f.file() == t.file() || f.rank() == t.rank() )
+     return clearLine(b,f,t);
+     return false;
+    }
+        }
+    static final class Bishop extends Piece {
+     Bishop(Color c) { super(c); }
+      char glyph() { return color == Color.WHITE ? 'B' : 'b'; }
+      boolean canMove(Board b, Square f, Square t) {
+         int dh = Math.abs(t.file() - f.file());
+         int dv = Math.abs(t.rank() - f.rank());
+    //make sure it horizotntal direction = vertical
+    if(dh == dv)
+    return clearLine(b,f,t);
+    return false;
+    
+}
+    }
+     static final class Knight extends Piece {
+      Knight (Color c) { super(c); }
+      char glyph() { return color == Color.WHITE ? 'N' : 'n'; }
+      boolean canMove(Board b, Square f, Square t) {
+         int dh = Math.abs(t.file() - f.file());
+         int dv = Math.abs(t.rank() - f.rank());
+         //make sure horizontal direction times vertical is always equal to 2
+        return dh * dv == 2;
+      }
+    }
+
+    static final class Pawn extends Piece {
+      Pawn (Color c) { super(c); }
+      char glyph() { return color == Color.WHITE ? 'P' : 'p'; }
+      boolean canMove(Board b, Square f, Square t) {
+        // 1 is white
+        // -1 is black
+        int dir = (color == Color.WHITE) ? 1 : -1;
+        // 1 is white starts from
+        // 6 is black starts from
+        int startRank = (color == Color.WHITE) ? 1 : 6; 
+        int dh = t.file() - f.file();
+        int dv = t.rank() - f.rank();
+        //checks if something on the board can be captured
+        Piece target = b.at(t);
+
+        //If one sqaure, left/right and one forward, doens't equal same color means capture
+        if (Math.abs(dh) == 1 && dv == dir && target != null && target.color != color) {
+        return true;
+      }
+      // If no one's one step foward, permissible to move one step forward
+        if (dh == 0 && target == null) {
+            if (dv == dir) {
+            
+        return true;
+        }
+    }
+    //If pawn on starting sqaure, trying to move 2 forward and the squares in front of it is empty1
+    if (f.rank() == startRank && dv == 2 * dir && b.at(f.file(), f.rank() + dir) == null) {
+        return true;
+    }
+        return false;
+    }
+        }
+    final class Board {
+        private final Piece[][] grid = new Piece[8][8]
+    //makes sure the board starts up normally
+    Board() { setupStartingPosition(); }
+    //returns the piece at a given place on the chess board, (file and rank)
+    // returns row then file (rule in java)
+    Piece at(int f, int r) { return grid[r][f]; }
+
+    //what square your looking at and what you want to place on it
+    //retrun whatever piece is on that square
+    Piece at(Square s)     { return at(s.file(), s.rank()); }
+    
+    //Storing where you want to move the square to and which piece
+    //Noting down the specific piece
+     void place(Square s, Piece p)    { grid[s.rank()][s.file()] = p; }
+
+    void move(Square from, Square to) {
+    //Copeis the old positon and makes it the new position
+        grid[to.rank()][to.file()]   = grid[from.rank()][from.file()];
+        //clears the orignal spot by setting it to null
+        grid[from.rank()][from.file()] = null;
+    }
+    private void setupStartingPosition() {
+        //loop that runs 8 times
+        // f(file) goes from 0 to 7
+        for (int f = 0; f < 8; f++) {
+        //for each new file, we create a new square at rank 1 (2nd row bottom) for white
+            place(new Square(f, 1), new Pawn(Color.WHITE));
+        //for each new file, we create a new square at rank 6 (2nd row) for black
+            place(new Square(f, 6), new Pawn(Color.BLACK));
+        }
+        // Placing rook down
+        place(new Square(0,0), new Rook(Color.WHITE));
+        place(new Square(7,0), new Rook(Color.WHITE));
+        place(new Square(0,7), new Rook(Color.BLACK));
+        place(new Square(7,7), new Rook(Color.BLACK));
+        // Placing Knights down
+        place(new Square(1,0), new Knight(Color.WHITE));
+        place(new Square(6,0), new Knight(Color.WHITE));
+        place(new Square(1,7), new Knight(Color.BLACK));
+        place(new Square(6,7), new Knight(Color.BLACK));
+        // Placing Bishops down
+        place(new Square(2,0), new Bishop(Color.WHITE));
+        place(new Square(5,0), new Bishop(Color.WHITE));
+        place(new Square(2,7), new Bishop(Color.BLACK));
+        place(new Square(5,7), new Bishop(Color.BLACK));
+        // Placing Queens down
+        place(new Square(3,0), new Queen(Color.WHITE));
+        place(new Square(3,7), new Queen(Color.BLACK));
+        // Placing kings down
+        place(new Square(4,0), new King(Color.WHITE));
+        place(new Square(4,7), new King(Color.BLACK));
+    }
+ }
